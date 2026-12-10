@@ -355,23 +355,30 @@ end
 
 cybu.get_cybu_win_pos = function()
   local frame_height, frame_width
+  local winbar_height = 0
   if c.opts.position.relative_to == v.pos_relative_to.cursor then
     return { row = 1, col = 0 }
   elseif c.opts.position.relative_to == v.pos_relative_to.win then
-    frame_height = vim.fn.winheight(0)
+    vim.cmd.redraw()
+    -- Since a winbar is always exactly one row tall, getwininfo().winbar doubles as the height
+    winbar_height = vim.fn.getwininfo(vim.api.nvim_get_current_win())[1].winbar
+    frame_height = vim.fn.winheight(0) + winbar_height
     frame_width = vim.fn.winwidth(0)
   else
     frame_height = vim.o.lines
     frame_width = vim.o.columns
   end
 
-  return v.pos_anchor[c.opts.position.anchor]({
+  local pos = v.pos_anchor[c.opts.position.anchor]({
     frame_height = frame_height,
     frame_width = frame_width,
     cybu_view = _state.view,
     max_view_width = _state.widths.win,
     offset = { vertical = c.opts.position.vertical_offset, horizontal = c.opts.position.horizontal_offset },
   })
+  -- Rows are counted from below the winbar, so we shift it back up
+  pos.row = pos.row - winbar_height
+  return pos
 end
 
 cybu.show_cybu_win = function()
